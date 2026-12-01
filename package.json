@@ -1,0 +1,9 @@
+{
+  "name": "chess-studio",
+  "version": "1.0.0",
+  "description": "A complete, playable chess game with FIDE-compliant rules, alpha-beta AI opponent, and interactive board UI.",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/*.test.js"
+  }
+}

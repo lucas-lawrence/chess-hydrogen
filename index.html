@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chess Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-theme="tournament">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">♞</span>
+        <div class="brand-text">
+          <h1>Chess Studio</h1>
+          <span class="brand-subtitle" id="modeSubtitle">vs AI · Club</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <label class="theme-picker" title="Board theme">
+          <span class="sr-only">Board theme</span>
+          <select id="themeSelect" aria-label="Board theme">
+            <option value="tournament">Tournament</option>
+            <option value="walnut">Walnut</option>
+            <option value="slate">Slate</option>
+            <option value="rosewood">Rosewood</option>
+          </select>
+        </label>
+        <button class="btn btn-ghost" id="btnSound" type="button" title="Toggle sound">
+          <span id="soundIcon">🔊</span>
+          <span class="btn-label">Sound</span>
+        </button>
+        <button class="btn btn-ghost" id="btnFlip" type="button" title="Flip board (F)">
+          <span>⇅</span>
+          <span class="btn-label">Flip</span>
+        </button>
+        <button class="btn btn-ghost" id="btnFenModal" type="button" title="Import or export FEN / PGN">
+          <span>FEN</span>
+        </button>
+        <button class="btn btn-primary" id="btnNewGame" type="button">
+          <span>+ New Game</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="board-stage" aria-label="Chessboard area">
+        <div class="eval-bar-wrap" title="Position evaluation">
+          <div class="eval-bar" id="evalBar">
+            <div class="eval-fill-black" id="evalFillBlack"></div>
+            <span class="eval-score" id="evalScore">0.0</span>
+          </div>
+        </div>
+
+        <div class="board-column">
+          <div class="player-bar" id="topPlayerBar">
+            <div class="player-identity">
+              <span class="turn-dot" id="topTurnDot"></span>
+              <span class="player-avatar" id="topAvatar">♚</span>
+              <div class="player-meta">
+                <div class="player-name" id="topPlayerName">AI (Club)</div>
+                <div class="captured-row" id="topCaptured"></div>
+              </div>
+            </div>
+            <div class="player-clock" id="topClock" hidden>10:00</div>
+          </div>
+
+          <div class="board-frame">
+            <div class="chessboard" id="chessboard" role="grid" aria-label="Chessboard"></div>
+
+            <!-- Promotion Modal Overlay inside board frame -->
+            <div class="board-overlay" id="promotionOverlay" hidden>
+              <div class="promotion-card" role="dialog" aria-modal="true" aria-label="Choose promotion piece">
+                <div class="promotion-title">Promote pawn</div>
+                <div class="promotion-choices" id="promotionChoices"></div>
+              </div>
+            </div>
+
+            <!-- Game Over Banner Overlay (dismissible to inspect board) -->
+            <div class="board-overlay" id="gameOverOverlay" hidden>
+              <div class="gameover-card" role="dialog" aria-modal="true" aria-label="Game over">
+                <div class="gameover-badge" id="gameOverBadge">Checkmate</div>
+                <h2 class="gameover-title" id="gameOverTitle">White Wins</h2>
+                <p class="gameover-reason" id="gameOverReason">White wins by checkmate</p>
+                <div class="gameover-actions">
+                  <button class="btn btn-primary" id="btnRematch" type="button">Rematch</button>
+                  <button class="btn btn-ghost" id="btnReviewBoard" type="button">Inspect Board</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="player-bar" id="bottomPlayerBar">
+            <div class="player-identity">
+              <span class="turn-dot" id="bottomTurnDot"></span>
+              <span class="player-avatar" id="bottomAvatar">♔</span>
+              <div class="player-meta">
+                <div class="player-name" id="bottomPlayerName">You (White)</div>
+                <div class="captured-row" id="bottomCaptured"></div>
+              </div>
+            </div>
+            <div class="player-clock" id="bottomClock" hidden>10:00</div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidebar" aria-label="Game controls and move history">
+        <div class="panel status-panel">
+          <div class="status-pill" id="statusPill">
+            <span class="status-indicator" id="statusIndicator"></span>
+            <span id="statusText">White to move</span>
+          </div>
+          <div class="thinking-badge" id="thinkingBadge" hidden>
+            <span class="spinner"></span>
+            <span>Thinking…</span>
+          </div>
+        </div>
+
+        <div class="panel history-panel">
+          <div class="panel-header">
+            <h2>Moves</h2>
+            <div class="history-nav" aria-label="Move history navigation">
+              <button class="icon-btn" id="btnNavStart" type="button" title="First move">⏮</button>
+              <button class="icon-btn" id="btnNavPrev" type="button" title="Previous move (Left arrow)">◀</button>
+              <button class="icon-btn" id="btnNavNext" type="button" title="Next move (Right arrow)">▶</button>
+              <button class="icon-btn" id="btnNavLive" type="button" title="Current position">⏭</button>
+            </div>
+          </div>
+
+          <div class="moves-scroll" id="movesScroll">
+            <div class="moves-empty" id="movesEmpty">Make a move to start the game.</div>
+            <table class="moves-table" id="movesTable" hidden>
+              <tbody id="movesBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel controls-panel">
+          <div class="controls-grid">
+            <button class="btn btn-secondary" id="btnUndo" type="button" title="Undo move (U)">
+              ↩ Undo
+            </button>
+            <button class="btn btn-secondary" id="btnHint" type="button" title="Suggest best move">
+              ✦ Hint
+            </button>
+            <button class="btn btn-secondary" id="btnCopyPgn" type="button" title="Copy PGN">
+              ⎘ Copy PGN
+            </button>
+            <button class="btn btn-danger-soft" id="btnResign" type="button" title="Resign game">
+              ⚑ Resign
+            </button>
+          </div>
+        </div>
+
+        <div class="panel fen-panel">
+          <div class="panel-header">
+            <span class="fen-label">FEN</span>
+            <button class="btn-link" id="btnCopyFen" type="button">Copy</button>
+          </div>
+          <code class="fen-code" id="fenDisplay"></code>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- New Game Modal -->
+  <div class="modal-backdrop" id="newGameModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="newGameTitle">
+      <div class="modal-header">
+        <h2 id="newGameTitle">New Game</h2>
+        <button class="icon-btn" id="btnCloseNewGame" type="button" aria-label="Close">✕</button>
+      </div>
+      <form id="newGameForm" class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Game Mode</label>
+          <div class="segmented" id="modeSegment">
+            <button type="button" class="seg-btn active" data-value="ai">Play vs AI</button>
+            <button type="button" class="seg-btn" data-value="local">Pass &amp; Play</button>
+          </div>
+        </div>
+
+        <div id="aiOptionsGroup">
+          <div class="form-group">
+            <label class="form-label">Your Color</label>
+            <div class="segmented" id="sideSegment">
+              <button type="button" class="seg-btn active" data-value="w">♔ White</button>
+              <button type="button" class="seg-btn" data-value="random">🎲 Random</button>
+              <button type="button" class="seg-btn" data-value="b">♚ Black</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">AI Strength</label>
+            <div class="segmented" id="difficultySegment">
+              <button type="button" class="seg-btn" data-value="easy">Casual</button>
+              <button type="button" class="seg-btn active" data-value="medium">Club</button>
+              <button type="button" class="seg-btn" data-value="hard">Master</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="timeControlSelect">Time Control</label>
+          <select id="timeControlSelect" class="form-select">
+            <option value="untimed">Untimed</option>
+            <option value="180+2">3 + 2 · Blitz</option>
+            <option value="300+3">5 + 3 · Blitz</option>
+            <option value="600+0" selected>10 + 0 · Rapid</option>
+            <option value="900+10">15 + 10 · Rapid</option>
+          </select>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="btnCancelNewGame">Cancel</button>
+          <button type="submit" class="btn btn-primary">Start Game</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- FEN Import / Export Modal -->
+  <div class="modal-backdrop" id="fenModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="fenModalTitle">
+      <div class="modal-header">
+        <h2 id="fenModalTitle">Load Position (FEN)</h2>
+        <button class="icon-btn" id="btnCloseFenModal" type="button" aria-label="Close">✕</button>
+      </div>
+      <form id="fenForm" class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="fenInput">FEN String</label>
+          <textarea id="fenInput" class="form-textarea" rows="3" spellcheck="false"></textarea>
+          <p class="form-error" id="fenError" hidden></p>
+        </div>
+        <div class="preset-fens">
+          <span class="preset-label">Presets:</span>
+          <button type="button" class="btn-chip" data-fen="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1">Starting</button>
+          <button type="button" class="btn-chip" data-fen="r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4">Scholar's Mate Threat</button>
+          <button type="button" class="btn-chip" data-fen="8/8/4k3/8/8/4K3/4P3/8 w - - 0 1">King &amp; Pawn Endgame</button>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="btnCancelFen">Cancel</button>
+          <button type="submit" class="btn btn-primary">Load Position</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Dragging floating ghost -->
+  <div id="dragGhost" class="drag-ghost" hidden></div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast" hidden></div>
+
+  <script defer src="src/engine.js"></script>
+  <script defer src="src/ai.js"></script>
+  <script defer src="src/pieces.js"></script>
+  <script defer src="src/sound.js"></script>
+  <script defer src="src/app.js"></script>
+</body>
+</html>
